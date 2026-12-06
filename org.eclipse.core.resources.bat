@@ -1,0 +1,1 @@
+clip < org.eclipse.jdt.core.txt

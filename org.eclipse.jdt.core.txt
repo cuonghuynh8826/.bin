@@ -1,0 +1,386 @@
+package connectdb;
+
+import java.sql.*;
+
+public class ConnectDB {
+    public static Connection con;
+    private static ConnectDB instance = new ConnectDB();
+
+    public static ConnectDB getInstance() {
+        return instance;
+    }
+
+    public void connect() throws SQLException {
+        con = DriverManager.getConnection(
+            "jdbc:sqlserver://localhost:1433;databaseName=QLNVIEN",
+            "sa", "sapassword"
+        );
+    }
+
+    public void disconnect() throws SQLException {
+    	if (con != null) con.close();
+    }
+
+}
+
+@Override
+public String toString() {
+    return maPhongBan == null ? "" : maPhongBan;
+}
+
+public class NhanVienDAO {
+
+	public ArrayList<NhanVien> layTatCaNhanVien(){
+	    ArrayList<NhanVien> ds = new ArrayList<>();
+		try {
+			ResultSet rs = ConnectDB.con.createStatement().executeQuery(
+					"SELECT maNhanVien, ho, ten, tuoi, phai, tienLuong, maPhongBan FROM NhanVien"
+			);
+		    while (rs.next())
+		        ds.add(new NhanVien(
+		        		rs.getString(1), rs.getString(2), rs.getString(3), 
+		        		rs.getInt(4), rs.getBoolean(5), rs.getDouble(6)
+		        		, new PhongBan(rs.getString(7))));
+		
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}	
+	    return ds;
+	}
+	
+	public boolean themNhanVien(NhanVien nv) {
+		try (PreparedStatement ps = ConnectDB.con.prepareStatement("INSERT INTO NhanVien"
+				+ "(maNhanVien, ho, ten, tuoi, phai, tienLuong, maPhongBan)"
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?)")){
+            ps.setString(1, nv.getmaNhanVien());
+            ps.setString(2, nv.getHo());
+            ps.setString(3, nv.getTen());
+            ps.setInt(4, nv.getTuoi());
+            ps.setBoolean(5, nv.getPhai());
+            ps.setDouble(6, nv.getLuong());
+            ps.setString(7, nv.getPhongBan().getMaPhongBan());
+            return ps.executeUpdate() > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}	
+		return false;
+	}
+	
+	public boolean capNhatNhanVien(NhanVien nv) {
+	    try (PreparedStatement ps = ConnectDB.con.prepareStatement(
+	            "UPDATE NhanVien SET ho = ?, ten = ?, tuoi = ?, phai = ?, tienLuong = ?, maPhongBan = ? "
+	            + "WHERE maNhanVien = ?")) {
+	        ps.setString(1, nv.getHo());
+	        ps.setString(2, nv.getTen());
+	        ps.setInt(3, nv.getTuoi());
+	        ps.setBoolean(4, nv.getPhai());
+	        ps.setDouble(5, nv.getLuong());
+	        ps.setString(6, nv.getPhongBan().getMaPhongBan());
+	        ps.setString(7, nv.getmaNhanVien());
+	        return ps.executeUpdate() > 0;
+
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	    return false;
+	}
+	
+	public boolean xoaNhanVien(String maNhanVien) {
+	    try (PreparedStatement ps = ConnectDB.con.prepareStatement(
+	            "DELETE FROM NhanVien WHERE maNhanVien = ?")) {
+	        ps.setString(1, maNhanVien);
+	        return ps.executeUpdate() > 0;
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	    return false;
+	}
+	
+	public ArrayList<NhanVien> timNhanVien(String tuKhoa) {
+	    ArrayList<NhanVien> ds = new ArrayList<>();
+	    try (PreparedStatement ps = ConnectDB.con.prepareStatement(
+	            "SELECT maNhanVien, ho, ten, tuoi, phai, tienLuong, maPhongBan "
+	            + "FROM NhanVien WHERE maNhanVien LIKE ?")) {
+	        ps.setString(1, "%" + tuKhoa + "%");
+	        ResultSet rs = ps.executeQuery();
+	        while (rs.next()) {
+	            ds.add(new NhanVien(
+	                    rs.getString(1),
+	                    rs.getString(2),
+	                    rs.getString(3),
+	                    rs.getInt(4),
+	                    rs.getBoolean(5),
+	                    rs.getDouble(6),
+	                    new PhongBan(rs.getString(7))));}
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	    return ds;
+	}
+	
+	public ArrayList<NhanVien> timNhanVienTheoTenPhongBan(String tuKhoa) {
+	    ArrayList<NhanVien> ds = new ArrayList<>();
+	    try (PreparedStatement ps = ConnectDB.con.prepareStatement(
+	            "SELECT nv.maNhanVien, nv.ho, nv.ten, nv.tuoi, nv.phai, nv.tienLuong, "
+	            + "pb.maPhongBan, pb.ten "
+	            + "FROM NhanVien nv "
+	            + "INNER JOIN PhongBan pb ON nv.maPhongBan = pb.maPhongBan "
+	            + "WHERE pb.ten LIKE ?")) {
+	        ps.setString(1, "%" + tuKhoa + "%");
+	        ResultSet rs = ps.executeQuery();
+	        while (rs.next()) {
+	            ds.add(new NhanVien(
+	                    rs.getString(1),
+	                    rs.getString(2),
+	                    rs.getString(3),
+	                    rs.getInt(4),
+	                    rs.getBoolean(5),
+	                    rs.getDouble(6),
+	                    new PhongBan(rs.getString(7), rs.getString(8))));}
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	    return ds;
+	}
+	
+	public boolean kiemTraMaNhanVien(String ma) {
+	    try (PreparedStatement ps = ConnectDB.con.prepareStatement(
+	            "SELECT 1 FROM NhanVien WHERE ma = ?")) {
+	        ps.setString(1, maNhanVien);
+	        return ps.executeQuery().next();
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	    return false;
+	}
+}
+
+public class PhongBanDAO {
+
+	public ArrayList<PhongBan> layTatCaPhongBan(){
+	    ArrayList<PhongBan> ds = new ArrayList<>();
+		try {
+			ResultSet rs = ConnectDB.con.createStatement().executeQuery(
+					"SELECT maPhongBan, ten FROM PhongBan"
+			);
+		    while (rs.next())
+		        ds.add(new PhongBan(rs.getString(1), rs.getString(2)));
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}	
+	    return ds;
+	}
+	
+	
+}
+
+
+public class NhanVienUI extends JFrame implements ActionListener, MouseListener{
+	
+    private final PhongBanDAO phongBanDAO = new PhongBanDAO();
+    private final NhanVienDAO nhanVienDAO = new NhanVienDAO();
+    
+// giao dien
+
+		btnThem.addActionListener(this);
+		btnXoa.addActionListener(this);
+		btnXoaTrang.addActionListener(this);
+		btnTim.addActionListener(this);
+		btnSua.addActionListener(this);
+		tableNhanVien.addMouseListener(this);
+		
+		try {
+			ConnectDB.getInstance().connect();
+			napDuLieuVaoComboBox();
+			capNhatDuLieuVaoModel();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	
+	@Override
+	public void actionPerformed(ActionEvent e) {
+	    Object o = e.getSource();
+
+	    try {
+	        if (o == btnThem) {
+	        	NhanVien nv = kiemTraVaLayDuLieuTuForm();
+	        	if (!nhanVienDAO.kiemTraMaLopHoc(nv.getmaNhanVien())) {
+		            if (nhanVienDAO.themNhanVien(nv)) {
+		                JOptionPane.showMessageDialog(this, "Thêm thành công!");
+		                capNhatDuLieuVaoModel();
+		                xoaTrang();
+		            } else {
+		            	JOptionPane.showMessageDialog(this, "Thêm thất bại!");
+		            }
+	        	} else {
+	        		JOptionPane.showMessageDialog(this, "Thêm thất bại, mã nhân viên đã tồn tại!");
+	        	}
+
+	        } else if (o == btnSua) {
+	            if (nhanVienDAO.capNhatNhanVien(kiemTraVaLayDuLieuTuForm())) {
+	                JOptionPane.showMessageDialog(this, "Sửa thành công!");
+	                capNhatDuLieuVaoModel();
+	                xoaTrang();
+	            } else {
+	            	JOptionPane.showMessageDialog(this, "Sửa thất bại!");
+	            }
+
+	        } else if (o == btnXoa) {
+	            if (JOptionPane.showConfirmDialog(this, "Xác nhận xóa?")
+	                    == JOptionPane.YES_OPTION) {
+	                if (nhanVienDAO.xoaNhanVien(txtmaNhanVien.getText().trim())) {
+	                    capNhatDuLieuVaoModel();
+	                    xoaTrang();
+	                } else {
+	                	JOptionPane.showMessageDialog(this, "Xóa thất bại!");
+	                }
+	            }
+
+	        } else if (o == btnTim) {
+	            List<NhanVien> ds = nhanVienDAO.timNhanVien(txtTim.getText().trim());
+	            modelNhanVien.setRowCount(0);
+	            for (NhanVien nv : ds)
+	                modelNhanVien.addRow(new Object[]{
+	                    nv.getmaNhanVien(), nv.getHo(), nv.getTen(), nv.getTuoi(),
+	                    nv.getPhai() ? "Nam" : "Nữ", nv.getLuong(),
+	                    nv.getPhongBan().toString()
+	                });
+	        } else if (o == btnXoaTrang) {
+	            xoaTrang();
+	        }
+
+	    } catch (IllegalArgumentException ex) {
+	        JOptionPane.showMessageDialog(this, ex.getMessage());
+	    }
+	}
+	
+	private void xoaTrang() {
+	    txtmaNhanVien.setText("");
+	    txtHo.setText("");
+	    txtTen.setText("");
+	    txtTuoi.setText("");
+	    chkNu.setSelected(false);
+	    txtTienLuong.setText("");
+	    cboPhongBan.setSelectedItem(null);
+	    txtmaNhanVien.requestFocus();
+	    txtmaNhanVien.setEditable(true);
+	}	
+	
+	@Override
+	public void mouseClicked(MouseEvent e) {
+	    int row = tableNhanVien.getSelectedRow();
+	    txtmaNhanVien.setText(modelNhanVien.getValueAt(row, 0).toString());
+	    txtHo.setText(modelNhanVien.getValueAt(row, 1).toString());
+	    txtTen.setText(modelNhanVien.getValueAt(row, 2).toString());
+	    txtTuoi.setText(modelNhanVien.getValueAt(row, 3).toString());
+	    chkNu.setSelected(modelNhanVien.getValueAt(row, 4).toString().equals("Nữ"));
+	    txtTienLuong.setText(modelNhanVien.getValueAt(row, 5).toString());
+	    cboPhongBan.setSelectedItem(modelNhanVien.getValueAt(row, 6).toString());
+	    txtmaNhanVien.setEditable(false);
+	}
+
+
+
+	@Override
+	public void mousePressed(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+
+	@Override
+	public void mouseReleased(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+
+	@Override
+	public void mouseEntered(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+
+	@Override
+	public void mouseExited(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	private NhanVien kiemTraVaLayDuLieuTuForm() {
+        String maNhanVien = txtmaNhanVien.getText().trim();
+        String ho = txtHo.getText().trim();
+        String ten = txtTen.getText().trim();
+        String tuoi = txtTuoi.getText().trim();
+//        .replace(',', '.')
+        String luong = txtTienLuong.getText().trim();
+        String maPhongBan = cboPhongBan.getSelectedItem() == null ? "" :  cboPhongBan.getSelectedItem().toString().trim();
+        
+        if (maNhanVien.isEmpty() || ho.isEmpty() || ten.isEmpty() || tuoi.isEmpty() || luong.isEmpty() || maPhongBan.isEmpty()) {
+        	throw new IllegalArgumentException("Vui long nhap day du!");
+        }
+        
+        if (!maNhanVien.matches("NV\\d{3}")) {
+        	throw new IllegalArgumentException("Ma nhan vien phai co dang NV001!");
+        }
+        
+        if (!ho.matches("[\\p{L} ]+") || !ten.matches("[\\p{L} ]+")) {
+            throw new IllegalArgumentException("Ho va ten chi chua chu cai va khoang trang!");
+        }
+        
+        int tuoiInt;
+        
+        try {
+			tuoiInt = Integer.parseInt(tuoi);
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Tuoi khong hop le!");
+		}
+        
+        if (tuoiInt < 18 || tuoiInt > 60) {
+        	throw new IllegalArgumentException("Tuoi phai lon hon 18 va nho hon 60!");
+        }
+        
+        double luongDouble;
+        
+        try {
+			luongDouble = Double.parseDouble(luong);
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Luong khong hop le!");
+		}
+        
+        if (!Double.isFinite(luongDouble) || luongDouble < 0) {
+        	throw new IllegalArgumentException("Luong phai duong!");
+        }
+        
+        return new NhanVien(maNhanVien, ho, ten, tuoiInt, !chkNu.isSelected(), luongDouble, new PhongBan(maPhongBan));
+        
+	}
+	
+	private void napDuLieuVaoComboBox(){
+	    cboPhongBan.removeAllItems();
+	    for (PhongBan pb : phongBanDAO.layTatCaPhongBan())
+	        cboPhongBan.addItem(pb.getMaPhongBan());
+	}
+	
+	private void capNhatDuLieuVaoModel() {
+		modelNhanVien.setRowCount(0);
+		for (NhanVien nv : nhanVienDAO.layTatCaNhanVien())
+			modelNhanVien.addRow(new Object[] {
+					nv.getmaNhanVien(), nv.getHo(), nv.getTen(), nv.getTuoi(), nv.getPhai() ? "Nam" : "Nữ", nv.getLuong(), 
+							nv.getPhongBan().toString()});
+	}
+	
+	
+
+	public static void main(String[] args) {
+		new NhanVienUI().setVisible(true);
+	}
+
+	
+}
